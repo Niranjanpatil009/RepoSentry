@@ -1,0 +1,185 @@
+{% extends 'base.html' %}
+
+{% block title %}Analysis History – RepoSentry{% endblock %}
+
+{% block content %}
+<section class="rs-report-header py-4">
+    <div class="container">
+        <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+            <div>
+                <span class="rs-pill-tag d-inline-flex align-items-center gap-1 mb-2">
+                    <i class="bi bi-clock-history"></i>
+                    <span>Saved Repository Reports</span>
+                </span>
+                <h1 class="h2 text-white fw-bold mb-1">Analysis History</h1>
+                <p class="rs-report-desc mb-0 small">
+                    Revisit previously inspected public GitHub repositories, compare health scores, or re-run an analysis for updated data.
+                </p>
+            </div>
+            <div>
+                <a href="{% url 'analyzer:home' %}#analyze-form" class="btn btn-primary btn-sm px-3 fw-medium">
+                    <i class="bi bi-plus-lg me-1"></i>Analyze New Repository
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="py-4 rs-surface-light border-bottom">
+    <div class="container">
+        <div class="rs-panel-card p-3 p-md-4 bg-white mb-4">
+            <form method="get" action="{% url 'analyzer:history' %}" class="row g-2 align-items-center">
+                <div class="col-md-8 col-lg-9">
+                    <div class="input-group">
+                        <span class="input-group-text bg-light"><i class="bi bi-search text-secondary"></i></span>
+                        <input
+                            type="search"
+                            class="form-control"
+                            name="q"
+                            value="{{ search_query }}"
+                            placeholder="Filter by repository name, owner, language, or project type..."
+                            aria-label="Filter analysis history"
+                        >
+                    </div>
+                </div>
+                <div class="col-md-4 col-lg-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-outline-primary flex-grow-1">Filter</button>
+                    {% if search_query %}
+                    <a href="{% url 'analyzer:history' %}" class="btn btn-outline-secondary">Reset</a>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+
+        {% if analyses %}
+        <div class="rs-panel-card bg-white overflow-hidden">
+            <div class="p-3 px-md-4 border-bottom d-flex justify-content-between align-items-center">
+                <span class="small fw-semibold text-dark">
+                    Showing {{ analyses|length }} saved report(s){% if search_query %} matching "{{ search_query }}"{% endif %}
+                </span>
+                <span class="rs-xs-text text-secondary font-monospace">Total stored: {{ total_count }}</span>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr class="small text-secondary">
+                            <th scope="col" class="ps-md-4">Repository</th>
+                            <th scope="col">Stack &amp; Language</th>
+                            <th scope="col">Health Score</th>
+                            <th scope="col">Analyzed</th>
+                            <th scope="col" class="text-end pe-md-4">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in analyses %}
+                        <tr>
+                            <td class="ps-md-4">
+                                <div class="fw-semibold text-dark">
+                                    <a href="{% url 'analyzer:report_detail' item.pk %}" class="text-decoration-none text-dark rs-file-link">
+                                        {{ item.full_name }}
+                                    </a>
+                                </div>
+                                <div class="rs-xs-text text-secondary">
+                                    Owner: {{ item.owner }}
+                                    {% if item.stars_count is not None %}
+                                        &bull; <i class="bi bi-star-fill text-warning"></i> {{ item.stars_count }}
+                                    {% endif %}
+                                </div>
+                            </td>
+                            <td>
+                                <span class="badge rs-topic-badge">{{ item.project_type|default:"Other" }}</span>
+                                {% if item.primary_language %}
+                                <span class="badge rs-sha-badge">{{ item.primary_language }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="font-monospace fw-bold text-dark">{{ item.health_score }}/100</span>
+                                    <span class="badge text-bg-{{ item.badge_class }}">{{ item.classification }}</span>
+                                </div>
+                            </td>
+                            <td class="small text-secondary">
+                                {{ item.analyzed_at|date:"M j, Y H:i" }} UTC
+                            </td>
+                            <td class="text-end pe-md-4">
+                                <div class="d-inline-flex flex-wrap justify-content-end gap-1">
+                                    <a href="{% url 'analyzer:report_detail' item.pk %}" class="btn btn-sm btn-primary">
+                                        <i class="bi bi-file-earmark-bar-graph me-1"></i>Open
+                                    </a>
+                                    <form method="post" action="{% url 'analyzer:home' %}" class="d-inline" data-loading-form>
+                                        {% csrf_token %}
+                                        <input type="hidden" name="repo_url" value="{{ item.repository_url }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary" title="Re-analyze repository">
+                                            <span class="rs-btn-label"><i class="bi bi-arrow-clockwise"></i></span>
+                                            <span class="rs-btn-loading d-none">
+                                                <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                                            </span>
+                                        </button>
+                                    </form>
+                                    <button
+                                        type="button"
+                                        class="btn btn-sm btn-outline-danger rs-delete-trigger"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#deleteConfirmModal"
+                                        data-delete-url="{% url 'analyzer:delete_history' item.pk %}"
+                                        data-repo-name="{{ item.full_name }}"
+                                        title="Delete from history"
+                                    >
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% else %}
+        <div class="rs-panel-card p-5 bg-white text-center">
+            <div class="rs-icon-box mx-auto mb-3">
+                <i class="bi bi-clock-history"></i>
+            </div>
+            {% if search_query %}
+            <h2 class="h5 fw-semibold text-dark mb-2">No matching repositories found</h2>
+            <p class="small text-secondary mb-3">
+                No saved reports matched "{{ search_query }}".
+            </p>
+            <a href="{% url 'analyzer:history' %}" class="btn btn-outline-primary btn-sm">Clear Filter</a>
+            {% else %}
+            <h2 class="h5 fw-semibold text-dark mb-2">No repository analyses saved yet</h2>
+            <p class="small text-secondary mb-3">
+                Analyze any public GitHub repository to view its health score and save the report here for quick access.
+            </p>
+            <a href="{% url 'analyzer:home' %}#analyze-form" class="btn btn-primary btn-sm px-3">
+                Analyze Your First Repository
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- Bootstrap Delete Confirmation Modal -->
+<div class="modal fade" id="deleteConfirmModal" tabindex="-1" aria-labelledby="deleteConfirmLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h6 fw-semibold" id="deleteConfirmLabel">Confirm Deletion</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body small text-secondary">
+                Are you sure you want to remove <strong class="text-dark" id="deleteRepoName">this repository</strong> from your analysis history?
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form method="post" action="" id="deleteConfirmForm" class="d-inline">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-danger">Delete Report</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

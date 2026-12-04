@@ -1,0 +1,949 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ report.metadata.full_name|default:report.repo_name }} – RepoSentry Report{% endblock %}
+
+{% block content %}
+{% with meta=report.metadata contents=report.contents contributors=report.contributors commits=report.commits readme=report.readme structure=report.structure deps=report.dependencies activity=report.activity health=report.health_score recs=report.recommendations %}
+<section class="rs-report-header py-4">
+    <div class="container">
+        <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+            <div>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                    <span class="rs-pill-tag d-inline-flex align-items-center gap-1">
+                        <i class="bi bi-github"></i>
+                        <span>Live Repository Analysis</span>
+                    </span>
+                    {% if structure.available %}
+                    <span class="badge bg-primary">{{ structure.project_type }}</span>
+                    {% endif %}
+                    {% if meta.visibility %}
+                    <span class="badge rs-badge-subtle text-uppercase">{{ meta.visibility }}</span>
+                    {% endif %}
+                    {% if meta.archived %}
+                    <span class="badge bg-warning text-dark">Archived</span>
+                    {% endif %}
+                    {% if meta.is_fork %}
+                    <span class="badge rs-badge-subtle">Fork</span>
+                    {% endif %}
+                    {% if analysis_record %}
+                    <span class="badge rs-badge-subtle">
+                        <i class="bi bi-clock me-1"></i>Analyzed {{ analysis_record.analyzed_at|date:"M j, Y H:i" }} UTC
+                    </span>
+                    {% endif %}
+                </div>
+
+                <h1 class="h2 text-white fw-bold mb-1">
+                    {{ meta.full_name|default:report.repo_name }}
+                </h1>
+                <p class="mb-0 rs-report-desc">
+                    {% if meta.description %}
+                        {{ meta.description }}
+                    {% else %}
+                        <span class="fst-italic text-secondary">No repository description provided.</span>
+                    {% endif %}
+                </p>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+                {% if analysis_record %}
+                <form method="post" action="{% url 'analyzer:home' %}" class="d-inline" data-loading-form>
+                    {% csrf_token %}
+                    <input type="hidden" name="repo_url" value="{{ analysis_record.repository_url }}">
+                    <button type="submit" class="btn btn-outline-light btn-sm px-3">
+                        <span class="rs-btn-label"><i class="bi bi-arrow-clockwise me-1"></i>Re-analyze</span>
+                        <span class="rs-btn-loading d-none">
+                            <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+                            Updating...
+                        </span>
+                    </button>
+                </form>
+                {% endif %}
+                {% if meta.html_url %}
+                <a href="{{ meta.html_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-light btn-sm px-3">
+                    <i class="bi bi-box-arrow-up-right me-1"></i>View on GitHub
+                </a>
+                {% endif %}
+                <a href="{% url 'analyzer:history' %}" class="btn btn-outline-light btn-sm px-3">
+                    <i class="bi bi-clock-history me-1"></i>History
+                </a>
+                <a href="{% url 'analyzer:home' %}" class="btn btn-primary btn-sm px-3 fw-medium">
+                    <i class="bi bi-arrow-left me-1"></i>Analyze Another Repository
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="py-4 rs-surface-light border-bottom">
+    <div class="container">
+        {% if report.warnings %}
+        <div class="alert alert-warning d-flex align-items-start gap-2 mb-4 small" role="alert">
+            <i class="bi bi-exclamation-circle-fill mt-1"></i>
+            <div>
+                <strong>Partial inspection notice:</strong> Some optional repository data could not be retrieved:
+                <ul class="mb-0 mt-1 ps-3">
+                    {% for warning in report.warnings %}
+                    <li>{{ warning }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if health %}
+        <!-- Health Score Hero Summary -->
+        <div class="rs-panel-card p-4 bg-white mb-4">
+            <div class="row align-items-center gy-4">
+                <div class="col-md-4 col-lg-3 d-flex flex-column align-items-center text-center border-end-md">
+                    <div class="rs-score-ring-wrap mb-2">
+                        <svg viewBox="0 0 120 120" class="rs-score-svg" role="img" aria-label="Overall health score {{ health.overall_score }} out of {{ health.max_score }}">
+                            <circle cx="60" cy="60" r="50" class="rs-ring-track" pathLength="100"></circle>
+                            <circle
+                                cx="60"
+                                cy="60"
+                                r="50"
+                                class="rs-ring-fill"
+                                pathLength="100"
+                                stroke="{{ health.ring_color }}"
+                                stroke-dasharray="{{ health.overall_score }} 100"
+                            ></circle>
+                        </svg>
+                        <div class="rs-score-center">
+                            <span class="rs-score-value font-monospace">{{ health.overall_score }}</span>
+                            <span class="rs-score-max text-secondary font-monospace">/ {{ health.max_score }}</span>
+                        </div>
+                    </div>
+                    <span class="badge text-bg-{{ health.badge_class }} px-3 py-2 fs-6 fw-semibold">
+                        {{ health.classification }}
+                    </span>
+                </div>
+
+                <div class="col-md-8 col-lg-9">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                        <div>
+                            <p class="rs-section-eyebrow mb-1">REPOSITORY HEALTH SCORE</p>
+                            <h2 class="h5 fw-bold text-dark mb-1">Overall Health Assessment</h2>
+                        </div>
+                        {% if structure.detected_stacks %}
+                        <div class="d-flex flex-wrap align-items-center gap-1">
+                            <span class="rs-xs-text text-secondary me-1">Languages:</span>
+                            {% for lang in structure.detected_stacks %}
+                            <span class="badge rs-topic-badge">{{ lang }}</span>
+                            {% endfor %}
+                        </div>
+                        {% elif meta.language %}
+                        <span class="badge rs-topic-badge">{{ meta.language }}</span>
+                        {% endif %}
+                    </div>
+
+                    <p class="text-secondary small mb-3">{{ health.classification_summary }}</p>
+
+                    <div class="row g-2 mb-3">
+                        {% for cat in health.categories %}
+                        <div class="col-sm-6 col-lg-4">
+                            <div class="rs-mini-metric p-2">
+                                <div class="d-flex justify-content-between align-items-center rs-xs-text mb-1">
+                                    <span class="fw-medium text-dark text-truncate me-2">{{ cat.name }}</span>
+                                    <span class="font-monospace fw-semibold">{{ cat.score }}/{{ cat.max_score }}</span>
+                                </div>
+                                <div class="progress rs-progress-xs">
+                                    <div class="progress-bar bg-{{ health.badge_class }}" style="width: {{ cat.percentage }}%"></div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    {% if health.has_missing_data %}
+                    <div class="alert alert-light border small text-secondary py-2 px-3 mb-2">
+                        <strong class="text-dark">Missing / Unavailable Data:</strong>
+                        {{ health.missing_data_items|join:" • " }}
+                    </div>
+                    {% endif %}
+
+                    <p class="rs-xs-text text-secondary mb-0">
+                        <i class="bi bi-info-circle me-1"></i>{{ health.disclaimer }}
+                    </p>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Repository Statistics Cards -->
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-md-3">
+                <div class="rs-stat-card p-3 bg-white h-100">
+                    <div class="d-flex align-items-center justify-content-between mb-1">
+                        <span class="small text-secondary fw-medium">Stars</span>
+                        <i class="bi bi-star text-warning"></i>
+                    </div>
+                    <div class="h4 fw-bold mb-0 font-monospace">
+                        {{ meta.stars|default_if_none:"Unavailable" }}
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-6 col-md-3">
+                <div class="rs-stat-card p-3 bg-white h-100">
+                    <div class="d-flex align-items-center justify-content-between mb-1">
+                        <span class="small text-secondary fw-medium">Forks</span>
+                        <i class="bi bi-diagram-2 text-primary"></i>
+                    </div>
+                    <div class="h4 fw-bold mb-0 font-monospace">
+                        {{ meta.forks|default_if_none:"Unavailable" }}
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-6 col-md-3">
+                <div class="rs-stat-card p-3 bg-white h-100">
+                    <div class="d-flex align-items-center justify-content-between mb-1">
+                        <span class="small text-secondary fw-medium">Open Issues</span>
+                        <i class="bi bi-exclamation-circle text-danger"></i>
+                    </div>
+                    <div class="h4 fw-bold mb-0 font-monospace">
+                        {{ meta.open_issues|default_if_none:"Unavailable" }}
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-6 col-md-3">
+                <div class="rs-stat-card p-3 bg-white h-100">
+                    <div class="d-flex align-items-center justify-content-between mb-1">
+                        <span class="small text-secondary fw-medium">Contributors</span>
+                        <i class="bi bi-people text-success"></i>
+                    </div>
+                    <div class="h4 fw-bold mb-0 font-monospace">
+                        {% if contributors.available %}
+                            {% if contributors.has_more %}
+                                {{ contributors.count }}+
+                            {% else %}
+                                {{ contributors.count }}
+                            {% endif %}
+                        {% else %}
+                            <span class="fs-6 text-secondary fw-normal">Unavailable</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <!-- Left Column: A. Repository Overview & Owner -->
+            <div class="col-lg-4">
+                <div class="rs-panel-card p-4 bg-white mb-4">
+                    <h2 class="h6 fw-semibold text-dark mb-3 d-flex align-items-center gap-2">
+                        <i class="bi bi-person-badge text-primary"></i>
+                        <span>Repository Owner</span>
+                    </h2>
+
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        {% if meta.owner.avatar_url %}
+                        <img src="{{ meta.owner.avatar_url }}" alt="{{ meta.owner.login|default:report.owner_name }} avatar" class="rs-avatar">
+                        {% else %}
+                        <div class="rs-avatar-fallback d-flex align-items-center justify-content-center">
+                            <i class="bi bi-person"></i>
+                        </div>
+                        {% endif %}
+                        <div>
+                            <div class="fw-semibold text-dark">
+                                {{ meta.owner.login|default:report.owner_name }}
+                            </div>
+                            <div class="small text-secondary">
+                                {{ meta.owner.type|default:"Account type unavailable" }}
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if meta.owner.html_url %}
+                    <a href="{{ meta.owner.html_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-secondary btn-sm w-100">
+                        View Owner Profile
+                    </a>
+                    {% endif %}
+                </div>
+
+                <div class="rs-panel-card p-4 bg-white mb-4">
+                    <h2 class="h6 fw-semibold text-dark mb-3 d-flex align-items-center gap-2">
+                        <i class="bi bi-info-square text-primary"></i>
+                        <span>A. Repository Overview</span>
+                    </h2>
+
+                    <dl class="rs-meta-list mb-0">
+                        <div class="rs-meta-row">
+                            <dt>Repository Name</dt>
+                            <dd class="font-monospace">{{ meta.name|default:"Unavailable" }}</dd>
+                        </div>
+                        <div class="rs-meta-row">
+                            <dt>Detected Project Type</dt>
+                            <dd><span class="badge rs-topic-badge">{{ structure.project_type|default:"Other" }}</span></dd>
+                        </div>
+                        <div class="rs-meta-row">
+                            <dt>Primary Language</dt>
+                            <dd>{{ meta.language|default:"Not detected / Unavailable" }}</dd>
+                        </div>
+                        {% if structure.detected_stacks %}
+                        <div class="rs-meta-row">
+                            <dt>Detected Stack(s)</dt>
+                            <dd>{{ structure.detected_stacks|join:", " }}</dd>
+                        </div>
+                        {% endif %}
+                        <div class="rs-meta-row">
+                            <dt>Default Branch</dt>
+                            <dd>
+                                {% if meta.default_branch %}
+                                    <code>{{ meta.default_branch }}</code>
+                                {% else %}
+                                    Unavailable
+                                {% endif %}
+                            </dd>
+                        </div>
+                        <div class="rs-meta-row">
+                            <dt>Visibility</dt>
+                            <dd class="text-capitalize">{{ meta.visibility|default:"Unavailable" }}</dd>
+                        </div>
+                        <div class="rs-meta-row">
+                            <dt>License</dt>
+                            <dd>{{ meta.license_name|default:"Not detected" }}</dd>
+                        </div>
+                        <div class="rs-meta-row">
+                            <dt>Created Date</dt>
+                            <dd>
+                                {% if meta.created_at %}
+                                    {{ meta.created_at|date:"M j, Y" }}
+                                {% else %}
+                                    Unavailable
+                                {% endif %}
+                            </dd>
+                        </div>
+                        <div class="rs-meta-row">
+                            <dt>Last Updated</dt>
+                            <dd>
+                                {% if meta.updated_at %}
+                                    {{ meta.updated_at|date:"M j, Y H:i" }} UTC
+                                {% else %}
+                                    Unavailable
+                                {% endif %}
+                            </dd>
+                        </div>
+                        <div class="rs-meta-row">
+                            <dt>Last Code Push</dt>
+                            <dd>
+                                {% if meta.pushed_at %}
+                                    {{ meta.pushed_at|date:"M j, Y H:i" }} UTC
+                                {% else %}
+                                    Unavailable
+                                {% endif %}
+                            </dd>
+                        </div>
+                    </dl>
+
+                    {% if meta.topics %}
+                    <div class="mt-3 pt-3 border-top">
+                        <div class="small fw-medium text-secondary mb-2">Topics</div>
+                        <div class="d-flex flex-wrap gap-1">
+                            {% for topic in meta.topics|slice:":10" %}
+                            <span class="badge rs-topic-badge">{{ topic }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Root File Structure Preview -->
+                <div class="rs-panel-card p-4 bg-white">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <h2 class="h6 fw-semibold text-dark mb-0 d-flex align-items-center gap-2">
+                            <i class="bi bi-folder2 text-primary"></i>
+                            <span>Root Directory Preview</span>
+                        </h2>
+                        {% if contents.available %}
+                        <span class="small text-secondary font-monospace">
+                            {{ contents.dir_count }}d &bull; {{ contents.file_count }}f
+                        </span>
+                        {% endif %}
+                    </div>
+
+                    {% if contents.available and contents.items %}
+                    <div class="table-responsive rs-tree-scroll">
+                        <table class="table table-sm table-hover align-middle mb-0">
+                            <tbody>
+                                {% for item in contents.items %}
+                                <tr>
+                                    <td class="font-monospace small">
+                                        {% if item.type == 'dir' %}
+                                            <i class="bi bi-folder-fill text-primary me-2"></i>
+                                        {% else %}
+                                            <i class="bi bi-file-earmark-code text-secondary me-2"></i>
+                                        {% endif %}
+                                        {% if item.html_url %}
+                                            <a href="{{ item.html_url }}" target="_blank" rel="noopener noreferrer" class="text-decoration-none text-dark rs-file-link">
+                                                {{ item.name }}
+                                            </a>
+                                        {% else %}
+                                            {{ item.name }}
+                                        {% endif %}
+                                    </td>
+                                    <td class="rs-xs-text text-secondary text-end font-monospace">
+                                        {% if item.type == 'dir' %}
+                                            dir
+                                        {% elif item.size is not None %}
+                                            {{ item.size|filesizeformat }}
+                                        {% else %}
+                                            &mdash;
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% elif contents.available %}
+                    <p class="small text-secondary mb-0">The root directory has no visible items.</p>
+                    {% else %}
+                    <div class="alert alert-light border small text-secondary mb-0">
+                        {{ contents.note|default:"Root directory contents could not be retrieved." }}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Right Column: Score Breakdown, Findings, Recommendations & Detailed Analysis -->
+            <div class="col-lg-8">
+                {% if health %}
+                <!-- Category-Wise Score Breakdown -->
+                <div class="rs-panel-card p-4 bg-white mb-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <h2 class="h6 fw-semibold text-dark mb-0 d-flex align-items-center gap-2">
+                            <i class="bi bi-bar-chart-line text-primary"></i>
+                            <span>Category-Wise Score Breakdown</span>
+                        </h2>
+                        <span class="small text-secondary font-monospace">{{ health.overall_score }} / {{ health.max_score }} points</span>
+                    </div>
+
+                    <div class="row g-3">
+                        {% for cat in health.categories %}
+                        <div class="col-md-6">
+                            <div class="rs-category-card p-3 h-100">
+                                <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                                    <span class="small fw-semibold text-dark">{{ cat.name }}</span>
+                                    <div class="d-flex align-items-center gap-1">
+                                        {% if cat.status != 'Available' %}
+                                        <span class="badge text-bg-secondary rs-xs-badge">{{ cat.status }}</span>
+                                        {% endif %}
+                                        <span class="badge rs-sha-badge font-monospace">{{ cat.score }}/{{ cat.max_score }}</span>
+                                    </div>
+                                </div>
+
+                                <div class="progress rs-progress-sm mb-2">
+                                    <div class="progress-bar bg-primary" role="progressbar" style="width: {{ cat.percentage }}%" aria-valuenow="{{ cat.percentage }}" aria-valuemin="0" aria-valuemax="100"></div>
+                                </div>
+
+                                {% if cat.applicable_note %}
+                                <div class="rs-xs-text text-primary mb-2">
+                                    <i class="bi bi-check2-circle me-1"></i>{{ cat.applicable_note }}
+                                </div>
+                                {% endif %}
+
+                                {% if cat.awarded_reasons %}
+                                <ul class="rs-reason-list rs-reason-awarded mb-1">
+                                    {% for reason in cat.awarded_reasons %}
+                                    <li>{{ reason }}</li>
+                                    {% endfor %}
+                                </ul>
+                                {% endif %}
+
+                                {% if cat.deducted_reasons %}
+                                <ul class="rs-reason-list rs-reason-deducted mb-1">
+                                    {% for reason in cat.deducted_reasons %}
+                                    <li>{{ reason }}</li>
+                                    {% endfor %}
+                                </ul>
+                                {% endif %}
+
+                                {% if cat.missing_data %}
+                                <ul class="rs-reason-list rs-reason-missing mb-0">
+                                    {% for item in cat.missing_data %}
+                                    <li>Unavailable: {{ item }}</li>
+                                    {% endfor %}
+                                </ul>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Priority-Based Recommendations -->
+                <div class="rs-panel-card p-4 bg-white mb-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <h2 class="h6 fw-semibold text-dark mb-0 d-flex align-items-center gap-2">
+                            <i class="bi bi-lightbulb text-primary"></i>
+                            <span>Actionable Recommendations</span>
+                        </h2>
+                        <span class="small text-secondary font-monospace">{{ recs|length }} suggestion(s)</span>
+                    </div>
+
+                    {% if recs %}
+                    <div class="d-flex flex-column gap-3">
+                        {% for rec in recs %}
+                        <div class="rs-rec-item p-3">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="badge text-bg-{{ rec.priority_badge }}">{{ rec.priority }} Priority</span>
+                                    <span class="fw-semibold small text-dark">{{ rec.title }}</span>
+                                </div>
+                                <span class="badge rs-sha-badge">{{ rec.category }}</span>
+                            </div>
+                            <p class="small text-dark mb-1">{{ rec.description }}</p>
+                            <p class="rs-xs-text text-secondary mb-0">
+                                <strong>Why it matters:</strong> {{ rec.why_it_matters }}
+                            </p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="alert alert-success-subtle border small text-success mb-0">
+                        <i class="bi bi-check-circle-fill me-1"></i>No high-impact structural or documentation gaps were flagged by RepoSentry's rules.
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Strengths & Weaknesses Summary -->
+                <div class="row g-4 mb-4">
+                    <div class="col-md-6">
+                        <div class="rs-panel-card p-4 bg-white h-100 rs-findings-positive">
+                            <h2 class="h6 fw-semibold text-dark mb-3 d-flex align-items-center gap-2">
+                                <i class="bi bi-check-circle-fill text-success"></i>
+                                <span>Strengths</span>
+                            </h2>
+                            {% if report.positive_findings %}
+                            <ul class="rs-finding-list mb-0">
+                                {% for finding in report.positive_findings %}
+                                <li>{{ finding }}</li>
+                                {% endfor %}
+                            </ul>
+                            {% else %}
+                            <p class="small text-secondary mb-0">No positive signals were confirmed from the inspected files.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="rs-panel-card p-4 bg-white h-100 rs-findings-improve">
+                            <h2 class="h6 fw-semibold text-dark mb-3 d-flex align-items-center gap-2">
+                                <i class="bi bi-wrench-adjustable-circle-fill text-warning"></i>
+                                <span>Weaknesses</span>
+                            </h2>
+                            {% if report.improvement_areas %}
+                            <ul class="rs-finding-list mb-0">
+                                {% for area in report.improvement_areas %}
+                                <li>{{ area }}</li>
+                                {% endfor %}
+                            </ul>
+                            {% else %}
+                            <p class="small text-secondary mb-0">No structural or documentation gaps were flagged by the current checks.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- B. README Analysis -->
+                <div class="rs-panel-card p-4 bg-white mb-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <h2 class="h6 fw-semibold text-dark mb-0 d-flex align-items-center gap-2">
+                            <i class="bi bi-file-earmark-text text-primary"></i>
+                            <span>B. README Analysis</span>
+                        </h2>
+                        {% if not readme.available %}
+                            <span class="badge text-bg-secondary">Unavailable</span>
+                        {% elif not readme.exists %}
+                            <span class="badge text-bg-danger">Missing</span>
+                        {% elif readme.is_binary %}
+                            <span class="badge text-bg-warning">Non-Text / Binary</span>
+                        {% elif readme.too_large %}
+                            <span class="badge text-bg-warning">Size Limit Exceeded</span>
+                        {% elif readme.is_empty %}
+                            <span class="badge text-bg-warning">Empty File</span>
+                        {% else %}
+                            <span class="badge text-bg-success">{{ readme.file_name }} Detected</span>
+                        {% endif %}
+                    </div>
+
+                    {% if readme.available and readme.exists and not readme.is_binary and not readme.too_large and not readme.is_empty %}
+                    <div class="row g-3 mb-3">
+                        <div class="col-6 col-sm-3">
+                            <div class="rs-mini-metric p-2">
+                                <div class="rs-xs-text text-secondary">File Size</div>
+                                <div class="fw-semibold font-monospace small">{{ readme.file_size_bytes|filesizeformat }}</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-3">
+                            <div class="rs-mini-metric p-2">
+                                <div class="rs-xs-text text-secondary">Word Count</div>
+                                <div class="fw-semibold font-monospace small">{{ readme.word_count }}</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-3">
+                            <div class="rs-mini-metric p-2">
+                                <div class="rs-xs-text text-secondary">Headings</div>
+                                <div class="fw-semibold font-monospace small">{{ readme.heading_count }}</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-3">
+                            <div class="rs-mini-metric p-2">
+                                <div class="rs-xs-text text-secondary">Section Coverage</div>
+                                <div class="fw-semibold font-monospace small">{{ readme.sections_detected_count }}/{{ readme.sections_total }} ({{ readme.coverage_percent }}%)</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="progress rs-progress-sm">
+                            <div class="progress-bar bg-primary" role="progressbar" style="width: {{ readme.coverage_percent }}%" aria-valuenow="{{ readme.coverage_percent }}" aria-valuemin="0" aria-valuemax="100"></div>
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        {% for key, section in readme.sections.items %}
+                        <div class="col-sm-6 col-md-4">
+                            <div class="rs-check-pill d-flex align-items-center justify-content-between p-2">
+                                <span class="small">{{ section.label }}</span>
+                                {% if section.present %}
+                                    <span class="badge text-bg-success-subtle text-success"><i class="bi bi-check-lg"></i> Found</span>
+                                {% else %}
+                                    <span class="badge text-bg-light text-secondary border">Missing</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    {% if readme.note %}
+                    <p class="rs-xs-text text-secondary mb-0">
+                        <i class="bi bi-info-circle me-1"></i>{{ readme.note }}
+                    </p>
+                    {% endif %}
+                </div>
+
+                <!-- C. Project Structure -->
+                <div class="rs-panel-card p-4 bg-white mb-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <h2 class="h6 fw-semibold text-dark mb-0 d-flex align-items-center gap-2">
+                            <i class="bi bi-diagram-3 text-primary"></i>
+                            <span>C. Project Structure</span>
+                        </h2>
+                        {% if structure.available %}
+                        <div class="d-flex flex-wrap gap-1">
+                            <span class="badge bg-primary">{{ structure.project_type }}</span>
+                            {% for stack in structure.detected_stacks %}
+                                {% if stack != structure.project_type %}
+                                <span class="badge rs-topic-badge">{{ stack }}</span>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    {% if structure.available %}
+                    <div class="row g-2 mb-3">
+                        {% for key, comp in structure.components.items %}
+                        <div class="col-sm-6">
+                            <div class="rs-check-pill p-2 h-100">
+                                <div class="d-flex align-items-center justify-content-between">
+                                    <span class="small fw-medium">{{ comp.label }}</span>
+                                    {% if comp.present %}
+                                        <span class="badge text-bg-success-subtle text-success">Present</span>
+                                    {% else %}
+                                        <span class="badge text-bg-light text-secondary border">Not Detected</span>
+                                    {% endif %}
+                                </div>
+                                {% if comp.paths %}
+                                <div class="rs-xs-text text-secondary font-monospace text-truncate mt-1">
+                                    {{ comp.paths|join:", " }}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="rs-mini-metric p-3 h-100">
+                                <div class="small fw-semibold text-dark mb-2">Root Directories</div>
+                                {% if structure.root_directories %}
+                                <div class="d-flex flex-wrap gap-1">
+                                    {% for dir_name in structure.root_directories|slice:":15" %}
+                                    <span class="badge rs-sha-badge font-monospace">{{ dir_name }}/</span>
+                                    {% endfor %}
+                                </div>
+                                {% else %}
+                                <span class="small text-secondary">No root subdirectories detected.</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="rs-mini-metric p-3 h-100">
+                                <div class="small fw-semibold text-dark mb-2">Missing Recommended Items</div>
+                                {% if structure.missing_recommended_files %}
+                                <ul class="small text-secondary mb-0 ps-3">
+                                    {% for missing in structure.missing_recommended_files %}
+                                    <li class="font-monospace">{{ missing }}</li>
+                                    {% endfor %}
+                                </ul>
+                                {% else %}
+                                <span class="small text-success">All core technology-appropriate files were detected.</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if structure.note %}
+                    <p class="rs-xs-text text-secondary mt-3 mb-0">
+                        <i class="bi bi-info-circle me-1"></i>{{ structure.note }}
+                    </p>
+                    {% endif %}
+                    {% else %}
+                    <div class="alert alert-light border small text-secondary mb-0">
+                        {{ structure.note|default:"Repository structure could not be inspected." }}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- D. Detected Dependencies -->
+                <div class="rs-panel-card p-4 bg-white mb-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <h2 class="h6 fw-semibold text-dark mb-0 d-flex align-items-center gap-2">
+                            <i class="bi bi-box-seam text-primary"></i>
+                            <span>D. Detected Dependencies</span>
+                        </h2>
+                        <span class="small text-secondary font-monospace">
+                            {{ deps.total_count }} package(s) across {{ deps.parsed_files|length }} file(s)
+                        </span>
+                    </div>
+
+                    {% if deps.parse_errors %}
+                    <div class="alert alert-warning small py-2 px-3 mb-3">
+                        {% for err in deps.parse_errors %}
+                        <div>{{ err.error }}</div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    {% if deps.dependencies %}
+                    <div class="table-responsive rs-tree-scroll mb-3">
+                        <table class="table table-sm table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr class="small text-secondary">
+                                    <th scope="col">Dependency</th>
+                                    <th scope="col">Version Spec</th>
+                                    <th scope="col">Scope</th>
+                                    <th scope="col">Source File</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for dep in deps.dependencies %}
+                                <tr>
+                                    <td class="small fw-medium font-monospace text-dark">{{ dep.name }}</td>
+                                    <td class="small font-monospace text-secondary">{{ dep.version }}</td>
+                                    <td class="small"><span class="badge rs-sha-badge">{{ dep.group }}</span></td>
+                                    <td class="small font-monospace text-secondary">{{ dep.source_file }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% elif deps.parsed_files %}
+                    <p class="small text-secondary mb-2">
+                        Inspected {{ deps.parsed_files|join:", " }}, but no dependencies were declared.
+                    </p>
+                    {% else %}
+                    <p class="small text-secondary mb-2">
+                        No supported dependency manifest files (<code>requirements.txt</code>, <code>pyproject.toml</code>, <code>Pipfile</code>, <code>package.json</code>, <code>pom.xml</code>, <code>build.gradle</code>) were detected for parsing.
+                    </p>
+                    {% endif %}
+
+                    <p class="rs-xs-text text-secondary mb-0">
+                        <i class="bi bi-shield-exclamation me-1"></i>{{ deps.note }}
+                    </p>
+                </div>
+
+                <!-- E. Development Activity -->
+                <div class="rs-panel-card p-4 bg-white mb-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <h2 class="h6 fw-semibold text-dark mb-0 d-flex align-items-center gap-2">
+                            <i class="bi bi-activity text-primary"></i>
+                            <span>E. Development Activity</span>
+                        </h2>
+                        <span class="badge text-bg-{{ activity.activity_badge }}">{{ activity.activity_level }}</span>
+                    </div>
+
+                    <p class="small text-dark mb-3">{{ activity.activity_summary }}</p>
+
+                    {% if activity.metadata_update_note %}
+                    <div class="alert alert-light border small text-secondary py-2 px-3 mb-3">
+                        <i class="bi bi-info-circle me-1"></i>{{ activity.metadata_update_note }}
+                    </div>
+                    {% endif %}
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-6 col-sm-4">
+                            <div class="rs-mini-metric p-2">
+                                <div class="rs-xs-text text-secondary">Days Since Last Commit</div>
+                                <div class="fw-semibold font-monospace small">
+                                    {% if activity.latest_commit_age_days is not None %}
+                                        {{ activity.latest_commit_age_days }}d
+                                    {% else %}
+                                        Unavailable
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-4">
+                            <div class="rs-mini-metric p-2">
+                                <div class="rs-xs-text text-secondary">Recent Commit Authors</div>
+                                <div class="fw-semibold font-monospace small">
+                                    {{ activity.recent_authors_count|default_if_none:"Unavailable" }}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-sm-4">
+                            <div class="rs-mini-metric p-2">
+                                <div class="rs-xs-text text-secondary">Days Since Code Push</div>
+                                <div class="fw-semibold font-monospace small">
+                                    {% if activity.days_since_pushed is not None %}
+                                        {{ activity.days_since_pushed }}d
+                                    {% else %}
+                                        Unavailable
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Top Contributors -->
+                    <h3 class="small fw-semibold text-dark mb-2">Top Contributors</h3>
+                    {% if contributors.available and contributors.items %}
+                    <div class="row g-2 mb-4">
+                        {% for contributor in contributors.items|slice:":9" %}
+                        <div class="col-sm-6 col-md-4">
+                            <div class="rs-contributor-chip d-flex align-items-center gap-2 p-2">
+                                {% if contributor.avatar_url %}
+                                <img src="{{ contributor.avatar_url }}" alt="{{ contributor.login }}" class="rs-avatar-sm">
+                                {% else %}
+                                <span class="rs-avatar-sm-fallback d-inline-flex align-items-center justify-content-center">
+                                    <i class="bi bi-person"></i>
+                                </span>
+                                {% endif %}
+                                <div class="min-w-0 flex-grow-1">
+                                    {% if contributor.html_url %}
+                                    <a href="{{ contributor.html_url }}" target="_blank" rel="noopener noreferrer" class="d-block text-truncate small fw-medium text-dark text-decoration-none">
+                                        {{ contributor.login|default:"Unknown" }}
+                                    </a>
+                                    {% else %}
+                                    <div class="text-truncate small fw-medium text-dark">
+                                        {{ contributor.login|default:"Unknown" }}
+                                    </div>
+                                    {% endif %}
+                                    <div class="text-secondary rs-xs-text">
+                                        {% if contributor.contributions is not None %}
+                                            {{ contributor.contributions }} commits
+                                        {% else %}
+                                            Commits unavailable
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% elif contributors.available %}
+                    <p class="small text-secondary mb-3">No public contributor records were returned for this repository.</p>
+                    {% else %}
+                    <div class="alert alert-light border small text-secondary mb-3">
+                        {{ contributors.note|default:"Contributor data is unavailable." }}
+                    </div>
+                    {% endif %}
+
+                    <!-- Recent Commits -->
+                    <h3 class="small fw-semibold text-dark mb-2">Recent Commits</h3>
+                    {% if commits.available and commits.items %}
+                    <div class="list-group list-group-flush mb-3">
+                        {% for commit in commits.items %}
+                        <div class="list-group-item px-0 py-2">
+                            <div class="d-flex justify-content-between align-items-start gap-3">
+                                <div class="min-w-0">
+                                    <div class="small fw-medium text-dark text-truncate">
+                                        {{ commit.message|default:"(No commit message)" }}
+                                    </div>
+                                    <div class="rs-xs-text text-secondary mt-1">
+                                        <span>{{ commit.author_name|default:"Unknown author" }}</span>
+                                        {% if commit.date %}
+                                            &bull; {{ commit.date|date:"M j, Y H:i" }} UTC
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                {% if commit.short_sha %}
+                                    {% if commit.html_url %}
+                                    <a href="{{ commit.html_url }}" target="_blank" rel="noopener noreferrer" class="badge rs-sha-badge text-decoration-none font-monospace">
+                                        {{ commit.short_sha }}
+                                    </a>
+                                    {% else %}
+                                    <span class="badge rs-sha-badge font-monospace">{{ commit.short_sha }}</span>
+                                    {% endif %}
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% elif commits.available %}
+                    <p class="small text-secondary mb-3">No recent commits found.</p>
+                    {% else %}
+                    <div class="alert alert-light border small text-secondary mb-3">
+                        {{ commits.note|default:"Commit history is unavailable." }}
+                    </div>
+                    {% endif %}
+
+                    <p class="rs-xs-text text-secondary mb-0">
+                        <i class="bi bi-info-circle me-1"></i>{{ activity.note }}
+                    </p>
+                </div>
+
+                <!-- Recent Analysis History -->
+                <div class="rs-panel-card p-4 bg-white mt-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <h2 class="h6 fw-semibold text-dark mb-0 d-flex align-items-center gap-2">
+                            <i class="bi bi-clock-history text-primary"></i>
+                            <span>Recent Analysis History</span>
+                        </h2>
+                        <a href="{% url 'analyzer:history' %}" class="btn btn-outline-secondary btn-sm">View All</a>
+                    </div>
+
+                    {% if recent_analyses %}
+                    <div class="list-group list-group-flush">
+                        {% for item in recent_analyses %}
+                        <a href="{% url 'analyzer:report_detail' item.pk %}" class="list-group-item list-group-item-action px-0 py-2 d-flex justify-content-between align-items-center gap-2">
+                            <div class="min-w-0">
+                                <div class="small fw-semibold text-dark text-truncate">{{ item.full_name }}</div>
+                                <div class="rs-xs-text text-secondary">
+                                    {{ item.project_type|default:"Other" }} &bull; {{ item.analyzed_at|date:"M j, Y H:i" }} UTC
+                                </div>
+                            </div>
+                            <span class="badge text-bg-{{ item.badge_class }} font-monospace">{{ item.health_score }}/100</span>
+                        </a>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="small text-secondary mb-0">
+                        No other repository analyses are stored in history yet. Analyze another repository to compare scores.
+                    </p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endwith %}
+{% endblock %}

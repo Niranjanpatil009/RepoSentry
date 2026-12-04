@@ -1,0 +1,329 @@
+{% extends 'base.html' %}
+
+{% block title %}RepoSentry – Understand Your Repository. Improve Your Code Quality.{% endblock %}
+
+{% block content %}
+<section class="rs-hero py-5 py-lg-6">
+    <div class="container py-lg-4">
+        <div class="row justify-content-center">
+            <div class="col-lg-9 text-center">
+                <span class="rs-pill-tag d-inline-flex align-items-center gap-2 mb-3">
+                    <i class="bi bi-cpu"></i>
+                    <span>Rule-Based GitHub REST API Inspection &bull; Zero AI Black Boxes</span>
+                </span>
+
+                <h1 class="rs-hero-title text-white fw-bold mb-3">
+                    Understand Your Repository. Improve Your Code Quality.
+                </h1>
+
+                <p class="rs-hero-subtitle mx-auto mb-4">
+                    RepoSentry inspects public GitHub repositories via the official GitHub REST API, audits
+                    documentation, project structure, dependencies, and engineering readiness, and delivers
+                    a transparent 100-point health report with actionable recommendations.
+                </p>
+
+                <div class="rs-search-card p-3 p-md-4 mx-auto text-start" id="analyze-form">
+                    <form method="post" action="{% url 'analyzer:home' %}" id="repoAnalyzeForm" novalidate>
+                        {% csrf_token %}
+                        <label for="repoUrlInput" class="form-label small fw-medium text-light mb-2">
+                            Public GitHub Repository URL
+                        </label>
+                        <div class="input-group input-group-lg rs-input-group">
+                            <span class="input-group-text rs-input-prefix">
+                                <i class="bi bi-github"></i>
+                            </span>
+                            <input
+                                type="url"
+                                class="form-control rs-url-input"
+                                id="repoUrlInput"
+                                name="repo_url"
+                                value="{{ submitted_url }}"
+                                placeholder="https://github.com/django/django"
+                                aria-label="Public GitHub repository URL"
+                                required
+                            >
+                            <button type="submit" class="btn btn-primary px-4 fw-semibold" id="analyzeSubmitBtn">
+                                <span class="rs-btn-label">Analyze Repository</span>
+                                <span class="rs-btn-loading d-none">
+                                    <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                                    Inspecting...
+                                </span>
+                            </button>
+                        </div>
+
+                        {% if form_error %}
+                        <div class="alert alert-danger d-flex align-items-center gap-2 mt-3 mb-0 py-2 px-3 small" role="alert">
+                            <i class="bi bi-exclamation-triangle-fill"></i>
+                            <span>{{ form_error }}</span>
+                        </div>
+                        {% endif %}
+
+                        <div class="d-flex flex-wrap align-items-center gap-2 mt-3 pt-1">
+                            <span class="small rs-muted-dark">Try an example:</span>
+                            <button type="button" class="btn btn-sm rs-sample-btn" data-repo-url="https://github.com/django/django">
+                                django/django
+                            </button>
+                            <button type="button" class="btn btn-sm rs-sample-btn" data-repo-url="https://github.com/pallets/flask">
+                                pallets/flask
+                            </button>
+                            <button type="button" class="btn btn-sm rs-sample-btn" data-repo-url="https://github.com/expressjs/express">
+                                expressjs/express
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="py-5 bg-white border-bottom" id="features">
+    <div class="container py-lg-3">
+        <div class="row justify-content-between align-items-end mb-4">
+            <div class="col-lg-7">
+                <p class="rs-section-eyebrow mb-1">CAPABILITIES</p>
+                <h2 class="h3 fw-bold text-dark mb-2">Built for Practical Engineering Audits</h2>
+                <p class="text-secondary mb-0">
+                    Every check runs deterministically against live public repository metadata and root tree contents without executing untrusted code.
+                </p>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-md-6 col-lg-4">
+                <div class="rs-feature-card h-100 p-4">
+                    <div class="rs-icon-box mb-3">
+                        <i class="bi bi-file-earmark-text"></i>
+                    </div>
+                    <h3 class="h6 fw-semibold text-dark mb-2">README Depth Inspection</h3>
+                    <p class="small text-secondary mb-0">
+                        Evaluates word count, file size, and essential sections such as Installation, Usage, Features, Contribution guidelines, and License.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-4">
+                <div class="rs-feature-card h-100 p-4">
+                    <div class="rs-icon-box mb-3">
+                        <i class="bi bi-diagram-3"></i>
+                    </div>
+                    <h3 class="h6 fw-semibold text-dark mb-2">Technology-Aware Structure</h3>
+                    <p class="small text-secondary mb-0">
+                        Detects project stack signals so Python projects are never penalized for missing Node.js files, and vice versa.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-4">
+                <div class="rs-feature-card h-100 p-4">
+                    <div class="rs-icon-box mb-3">
+                        <i class="bi bi-box-seam"></i>
+                    </div>
+                    <h3 class="h6 fw-semibold text-dark mb-2">Dependency Inventory</h3>
+                    <p class="small text-secondary mb-0">
+                        Parses <code>requirements.txt</code>, <code>pyproject.toml</code>, <code>Pipfile</code>, and <code>package.json</code> to list declared packages and version constraints.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-4">
+                <div class="rs-feature-card h-100 p-4">
+                    <div class="rs-icon-box mb-3">
+                        <i class="bi bi-check2-square"></i>
+                    </div>
+                    <h3 class="h6 fw-semibold text-dark mb-2">Testing &amp; CI Readiness</h3>
+                    <p class="small text-secondary mb-0">
+                        Checks for dedicated test directories, test files, and CI workflow automation under <code>.github/workflows</code>.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-4">
+                <div class="rs-feature-card h-100 p-4">
+                    <div class="rs-icon-box mb-3">
+                        <i class="bi bi-activity"></i>
+                    </div>
+                    <h3 class="h6 fw-semibold text-dark mb-2">Activity &amp; Maintenance Signals</h3>
+                    <p class="small text-secondary mb-0">
+                        Reviews recent commits, contributor presence, open issues, and update timestamps while distinguishing metadata updates from active coding.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-4">
+                <div class="rs-feature-card h-100 p-4">
+                    <div class="rs-icon-box mb-3">
+                        <i class="bi bi-sliders"></i>
+                    </div>
+                    <h3 class="h6 fw-semibold text-dark mb-2">Transparent 100-Point Score</h3>
+                    <p class="small text-secondary mb-0">
+                        Breaks down every point earned across five categories alongside clear explanations and prioritized improvement steps.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="py-5 rs-surface-light border-bottom" id="how-it-works">
+    <div class="container py-lg-3">
+        <div class="text-center mb-5">
+            <p class="rs-section-eyebrow mb-1">WORKFLOW</p>
+            <h2 class="h3 fw-bold text-dark mb-2">How RepoSentry Works</h2>
+            <p class="text-secondary mb-0">Fast, lightweight inspection without cloning repositories or executing code.</p>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="rs-step-card h-100 p-4 bg-white">
+                    <div class="rs-step-number mb-3">01</div>
+                    <h3 class="h6 fw-semibold text-dark mb-2">Validate &amp; Connect</h3>
+                    <p class="small text-secondary mb-0">
+                        RepoSentry validates the GitHub URL, extracts the owner and repository name, and queries the official GitHub REST API with safe timeouts.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="rs-step-card h-100 p-4 bg-white">
+                    <div class="rs-step-number mb-3">02</div>
+                    <h3 class="h6 fw-semibold text-dark mb-2">Inspect Files &amp; Signals</h3>
+                    <p class="small text-secondary mb-0">
+                        Rule-based Python analyzers examine root structure, README sections, dependency manifests, test directories, and recent commit history.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="rs-step-card h-100 p-4 bg-white">
+                    <div class="rs-step-number mb-3">03</div>
+                    <h3 class="h6 fw-semibold text-dark mb-2">Score &amp; Recommend</h3>
+                    <p class="small text-secondary mb-0">
+                        The scoring engine computes category points transparently and pairs missing components with practical engineering recommendations.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="py-5 bg-white" id="scoring-model">
+    <div class="container py-lg-3">
+        <div class="row align-items-center gy-4">
+            <div class="col-lg-5">
+                <p class="rs-section-eyebrow mb-1">TRANSPARENT RUBRIC</p>
+                <h2 class="h3 fw-bold text-dark mb-3">100-Point Health Model</h2>
+                <p class="text-secondary mb-3">
+                    No opaque ratings. Every repository is evaluated across five weighted dimensions based on observable files and API data. Unavailable API metrics are handled fairly rather than blindly zeroed out.
+                </p>
+                <div class="rs-note-box p-3 small text-secondary">
+                    <strong class="text-dark">Disclaimer:</strong> RepoSentry scores measure project completeness and maintainability signals—they are not an industry certification or security audit.
+                </div>
+            </div>
+            <div class="col-lg-7">
+                <div class="rs-rubric-card p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                        <span class="fw-semibold text-dark">Scoring Category</span>
+                        <span class="fw-semibold text-dark">Max Weight</span>
+                    </div>
+
+                    <div class="rs-rubric-item mb-3">
+                        <div class="d-flex justify-content-between small fw-medium mb-1">
+                            <span>README Quality (presence, depth, headings, sections)</span>
+                            <span class="font-monospace">20 pts</span>
+                        </div>
+                        <div class="progress rs-progress-sm">
+                            <div class="progress-bar bg-primary" style="width: 20%"></div>
+                        </div>
+                    </div>
+
+                    <div class="rs-rubric-item mb-3">
+                        <div class="d-flex justify-content-between small fw-medium mb-1">
+                            <span>Project Structure (stack layout, .gitignore, organization)</span>
+                            <span class="font-monospace">20 pts</span>
+                        </div>
+                        <div class="progress rs-progress-sm">
+                            <div class="progress-bar bg-primary" style="width: 20%"></div>
+                        </div>
+                    </div>
+
+                    <div class="rs-rubric-item mb-3">
+                        <div class="d-flex justify-content-between small fw-medium mb-1">
+                            <span>Dependency Management (manifests &amp; pinned versions)</span>
+                            <span class="font-monospace">15 pts</span>
+                        </div>
+                        <div class="progress rs-progress-sm">
+                            <div class="progress-bar bg-primary" style="width: 15%"></div>
+                        </div>
+                    </div>
+
+                    <div class="rs-rubric-item mb-3">
+                        <div class="d-flex justify-content-between small fw-medium mb-1">
+                            <span>Repository Activity (recent commits &amp; contributors)</span>
+                            <span class="font-monospace">15 pts</span>
+                        </div>
+                        <div class="progress rs-progress-sm">
+                            <div class="progress-bar bg-primary" style="width: 15%"></div>
+                        </div>
+                    </div>
+
+                    <div class="rs-rubric-item mb-3">
+                        <div class="d-flex justify-content-between small fw-medium mb-1">
+                            <span>Documentation &amp; Configuration (license, config, guides)</span>
+                            <span class="font-monospace">15 pts</span>
+                        </div>
+                        <div class="progress rs-progress-sm">
+                            <div class="progress-bar bg-primary" style="width: 15%"></div>
+                        </div>
+                    </div>
+
+                    <div class="rs-rubric-item mb-0">
+                        <div class="d-flex justify-content-between small fw-medium mb-1">
+                            <span>Development Practices (tests, CI/CD, tooling)</span>
+                            <span class="font-monospace">15 pts</span>
+                        </div>
+                        <div class="progress rs-progress-sm">
+                            <div class="progress-bar bg-primary" style="width: 15%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{% if recent_analyses %}
+<section class="py-5 rs-surface-light border-top">
+    <div class="container py-lg-2">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+            <div>
+                <p class="rs-section-eyebrow mb-1">HISTORY</p>
+                <h2 class="h4 fw-bold text-dark mb-0">Recent Repository Analyses</h2>
+            </div>
+            <a href="{% url 'analyzer:history' %}" class="btn btn-outline-primary btn-sm">
+                View All History <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
+
+        <div class="row g-3">
+            {% for item in recent_analyses %}
+            <div class="col-md-6 col-lg-4">
+                <a href="{% url 'analyzer:report_detail' item.pk %}" class="text-decoration-none">
+                    <div class="rs-feature-card p-3 h-100">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                            <span class="fw-semibold text-dark text-truncate">{{ item.full_name }}</span>
+                            <span class="badge text-bg-{{ item.badge_class }} font-monospace">{{ item.health_score }}/100</span>
+                        </div>
+                        <div class="d-flex flex-wrap justify-content-between align-items-center rs-xs-text text-secondary">
+                            <span>{{ item.project_type|default:"Other" }}{% if item.primary_language %} &bull; {{ item.primary_language }}{% endif %}</span>
+                            <span>{{ item.analyzed_at|date:"M j, Y" }}</span>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+{% endblock %}
