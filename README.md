@@ -2,7 +2,15 @@
 
 > **Understand Your Repository. Improve Your Code Quality.**
 
-RepoSentry is a full-stack Python & Django web application that inspects public GitHub repositories via the official GitHub REST API, analyzes documentation, project structure, dependencies, and development activity using deterministic rule-based Python engines, and produces a transparent 100-point health report with prioritized recommendations.
+<p align="center">
+  <strong>Live Demo:</strong>
+  <a href="https://reposentry-m00u.onrender.com">RepoSentry – Live Application</a>
+  <br>
+  <strong>GitHub:</strong>
+  <a href="https://github.com/Niranjanpatil009/RepoSentry">View Source Code</a>
+</p>
+
+RepoSentry is a full-stack Python and Django web application that inspects public GitHub repositories via the official GitHub REST API, analyzes documentation, project structure, dependencies, and development activity using deterministic rule-based Python engines, and produces a transparent 100-point health report with prioritized recommendations.
 
 ---
 
@@ -33,11 +41,15 @@ Software engineering teams, open-source maintainers, and technical recruiters re
 
 Users submit any public GitHub URL (such as `https://github.com/django/django`), and RepoSentry fetches real metadata, directory trees, README content, dependency manifests, contributors, and recent commits to generate an actionable health dashboard saved in SQLite history.
 
+**Live application:** https://reposentry-m00u.onrender.com
+
 ---
 
 ## 2. Problem Statement
 
-Evaluating repository quality manually involves clicking through multiple tabs—checking whether a README explains installation and usage, verifying `.gitignore` and `LICENSE`, inspecting dependency manifests for pinned versions, looking for automated tests and CI workflows, and reviewing commit history. Many existing analysis tools are either opaque black-box scores, paid SaaS products, or language-specific scripts that penalize repositories for conventions that do not apply to their stack.
+Evaluating repository quality manually involves clicking through multiple tabs—checking whether a README explains installation and usage, verifying `.gitignore` and `LICENSE`, inspecting dependency manifests for pinned versions, looking for automated tests and CI workflows, and reviewing commit history.
+
+Many existing analysis tools are either opaque black-box scores, paid SaaS products, or language-specific scripts that penalize repositories for conventions that do not apply to their stack.
 
 ---
 
@@ -54,16 +66,16 @@ Evaluating repository quality manually involves clicking through multiple tabs�
 
 ## 4. Main Features
 
-- **Developer SaaS Landing Page**: Clean dark-navy/light-surface UI with quick example repositories (`django/django`, `pallets/flask`, `expressjs/express`) and recent analysis shortcuts.
-- **Strict GitHub URL Validation**: Accepts canonical `github.com/{owner}/{repo}` URLs while rejecting non-GitHub hosts, credentials in URLs, custom ports, malformed paths, and query/fragment injection.
-- **Repository Overview & Metadata**: Displays owner avatar/profile, description, visibility, primary language, detected stacks, license, created/updated/pushed dates, stars, forks, open issues, and contributors—explicitly distinguishing `0` from `Unavailable`.
-- **README Depth Analyzer**: Inspects `README.md`, `README.rst`, `README.txt`, and variants for word count, headings (Markdown ATX/Setext, reStructuredText, HTML), and 7 core sections (`Overview`, `Installation`, `Usage`, `Features`, `Technology Stack`, `Contribution Guidelines`, `License Information`).
-- **Technology-Aware Structure Analyzer**: Detects `Python`, `JavaScript`, `Java`, `HTML/CSS`, `C/C++`, `Mixed`, or `Other` projects and checks stack-appropriate conventions without penalizing irrelevant files.
-- **Multi-Format Dependency Inventory**: Safely parses `requirements.txt`, `pyproject.toml` (PEP 621 & Poetry), `Pipfile`, `package.json`, `pom.xml`, and `build.gradle` / `build.gradle.kts` without installing or executing repository code.
-- **Development Activity Summary**: Evaluates commit recency, contributor presence, and repository timestamps while distinguishing metadata updates from code pushes.
-- **Transparent 100-Point Health Score & Classification**: Visual circular score gauge, `Excellent` / `Good` / `Needs Improvement` / `Poor` classification, 6-category breakdown, and separate missing-data reporting.
-- **Actionable Recommendations Engine**: Generates `High`, `Medium`, and `Low` priority suggestions tied directly to detected gaps.
-- **Persistent Analysis History**: Stores reports in SQLite (`RepositoryAnalysis`), prevents duplicate entries per repository (`canonical_slug`), and supports search filtering, reopening reports, re-analyzing, and deleting with confirmation.
+- **Developer SaaS Landing Page:** Clean dark-navy/light-surface UI with quick example repositories (`django/django`, `pallets/flask`, `expressjs/express`) and recent analysis shortcuts.
+- **Strict GitHub URL Validation:** Accepts canonical `github.com/{owner}/{repo}` URLs while rejecting non-GitHub hosts, credentials in URLs, custom ports, malformed paths, and query/fragment injection.
+- **Repository Overview & Metadata:** Displays owner avatar/profile, description, visibility, primary language, detected stacks, license, created/updated/pushed dates, stars, forks, open issues, and contributors—explicitly distinguishing `0` from `Unavailable`.
+- **README Depth Analyzer:** Inspects `README.md`, `README.rst`, `README.txt`, and variants for word count, headings (Markdown ATX/Setext, reStructuredText, HTML), and 7 core sections (`Overview`, `Installation`, `Usage`, `Features`, `Technology Stack`, `Contribution Guidelines`, `License Information`).
+- **Technology-Aware Structure Analyzer:** Detects `Python`, `JavaScript`, `Java`, `HTML/CSS`, `C/C++`, `Mixed`, or `Other` projects and checks stack-appropriate conventions without penalizing irrelevant files.
+- **Multi-Format Dependency Inventory:** Safely parses `requirements.txt`, `pyproject.toml` (PEP 621 & Poetry), `Pipfile`, `package.json`, `pom.xml`, and `build.gradle` / `build.gradle.kts` without installing or executing repository code.
+- **Development Activity Summary:** Evaluates commit recency, contributor presence, and repository timestamps while distinguishing metadata updates from code pushes.
+- **Transparent 100-Point Health Score & Classification:** Visual circular score gauge, `Excellent` / `Good` / `Needs Improvement` / `Poor` classification, 6-category breakdown, and separate missing-data reporting.
+- **Actionable Recommendations Engine:** Generates `High`, `Medium`, and `Low` priority suggestions tied directly to detected gaps.
+- **Persistent Analysis History:** Stores reports in SQLite (`RepositoryAnalysis`), prevents duplicate entries per repository (`canonical_slug`), and supports search filtering, reopening reports, re-analyzing, and deleting with confirmation.
 
 ---
 
@@ -77,6 +89,7 @@ Evaluating repository quality manually involves clicking through multiple tabs�
 | **Database** | SQLite (`db.sqlite3`) | Local persistence of `RepositoryAnalysis` history |
 | **Frontend** | HTML5, CSS3, Bootstrap 5.3, Bootstrap Icons, Vanilla JavaScript | Responsive UI, score ring SVG, modals, and loading states |
 | **Testing** | Django `TestCase`, `unittest.mock` | Automated mocked unit and integration test suite |
+| **Deployment** | Render, Gunicorn | Production hosting and application serving |
 
 ---
 
@@ -101,19 +114,19 @@ reposentry/
 │   ├── wsgi.py
 │   └── asgi.py
 ├── analyzer/
-│   ├── github_api.py           # URL validation & bounded GitHub REST API client
-│   ├── readme_analyzer.py      # README word count, headings & 7-section audit
-│   ├── structure_analyzer.py   # Tech-aware tree/component inspection
-│   ├── dependency_analyzer.py  # Safe multi-format manifest parser
-│   ├── activity_analyzer.py    # Commit, contributor & timestamp analysis
-│   ├── analyzer.py             # Central orchestrator combining all analyzers
-│   ├── scoring.py              # 6-category 100-point transparent scoring engine
-│   ├── recommendations.py      # Priority-ranked recommendation generator
-│   ├── models.py               # RepositoryAnalysis model & JSON serialization
-│   ├── views.py                # Home, PRG report detail, history & delete views
-│   ├── urls.py                 # App URL routing
-│   ├── admin.py                # Django admin registration
-│   └── tests.py                # 40 mocked unit & integration tests
+│   ├── github_api.py
+│   ├── readme_analyzer.py
+│   ├── structure_analyzer.py
+│   ├── dependency_analyzer.py
+│   ├── activity_analyzer.py
+│   ├── analyzer.py
+│   ├── scoring.py
+│   ├── recommendations.py
+│   ├── models.py
+│   ├── views.py
+│   ├── urls.py
+│   ├── admin.py
+│   └── tests.py
 ├── templates/
 │   ├── base.html
 │   ├── home.html
@@ -125,7 +138,19 @@ reposentry/
     └── js/main.js
 ```
 
+**Key Modules:**
+
+- `github_api.py` – URL validation and bounded GitHub REST API client.
+- `readme_analyzer.py` – README word count, headings, and section audit.
+- `structure_analyzer.py` – Technology-aware tree and component inspection.
+- `dependency_analyzer.py` – Safe multi-format dependency manifest parser.
+- `activity_analyzer.py` – Commit, contributor, and timestamp analysis.
+- `analyzer.py` – Central orchestrator combining all analyzers.
+- `scoring.py` – Six-category, 100-point transparent scoring engine.
+- `recommendations.py` – Priority-ranked recommendation generator.
+
 **Request Workflow (Post/Redirect/Get):**
+
 1. User submits a GitHub URL on `/` (`POST`, CSRF-protected).
 2. `github_api.parse_github_url` validates the URL and extracts `(owner, repo)`.
 3. `analyzer.analyze_repository` fetches core metadata, contents, contributors, commits, bounded recursive tree, README, and up to 4 dependency manifests.
@@ -139,7 +164,13 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for full details.
 
 ## 7. GitHub REST API Integration
 
-RepoSentry communicates exclusively with `https://api.github.com` over HTTPS using `DEFAULT_TIMEOUT = (5, 10)` seconds and safe headers (`Accept: application/vnd.github+json`, `X-GitHub-Api-Version: 2022-11-28`, `User-Agent: RepoSentry-Analyzer/1.0`):
+RepoSentry communicates exclusively with `https://api.github.com` over HTTPS using `DEFAULT_TIMEOUT = (5, 10)` seconds and safe headers:
+
+- `Accept: application/vnd.github+json`
+- `X-GitHub-Api-Version: 2022-11-28`
+- `User-Agent: RepoSentry-Analyzer/1.0`
+
+API endpoints:
 
 - `GET /repos/{owner}/{repo}` — Repository metadata, stars, forks, open issues, license, default branch, and timestamps.
 - `GET /repos/{owner}/{repo}/contents?ref={branch}` — Root-level files and directories.
@@ -155,9 +186,9 @@ Unauthenticated requests work out of the box (subject to GitHub's 60 requests/ho
 
 ## 8. Repository Analysis Methodology
 
-- **Untrusted Input Safety**: RepoSentry never runs `git clone`, executes repository code, or runs `pip`/`npm` on analyzed projects. Binary files, oversized files, and XML `DOCTYPE`/`ENTITY` declarations are rejected safely.
-- **Partial Failure Resilience**: If an optional API endpoint (such as `/git/trees` or `/readme`) fails or hits a rate limit after core metadata succeeds, `analyzer.py` attaches a warning and completes the remaining analysis instead of discarding the report.
-- **No Inflated Claims**: Detecting headings in a README confirms section structure—not technical correctness. Dependency parsing inventories declared packages—it does not claim vulnerability status without an advisory feed.
+- **Untrusted Input Safety:** RepoSentry never runs `git clone`, executes repository code, or runs `pip`/`npm` on analyzed projects. Binary files, oversized files, and XML `DOCTYPE`/`ENTITY` declarations are rejected safely.
+- **Partial Failure Resilience:** If an optional API endpoint (such as `/git/trees` or `/readme`) fails or hits a rate limit after core metadata succeeds, `analyzer.py` attaches a warning and completes the remaining analysis instead of discarding the report.
+- **No Inflated Claims:** Detecting headings in a README confirms section structure—not technical correctness. Dependency parsing inventories declared packages—it does not claim vulnerability status without an advisory feed.
 
 ---
 
@@ -176,10 +207,11 @@ RepoSentry evaluates repositories on a deterministic **0–100 point scale** acr
 | **Total** | **100** | |
 
 **Health Classifications:**
-- **80–100**: `Excellent`
-- **60–79**: `Good`
-- **40–59**: `Needs Improvement`
-- **0–39**: `Poor`
+
+- **80–100:** `Excellent`
+- **60–79:** `Good`
+- **40–59:** `Needs Improvement`
+- **0–39:** `Poor`
 
 Full point rules, technology-aware exemptions, and missing-data neutral baselines are documented in [docs/SCORING.md](docs/SCORING.md).
 
@@ -188,33 +220,42 @@ Full point rules, technology-aware exemptions, and missing-data neutral baseline
 ## 10. Installation Instructions (Windows)
 
 ### Prerequisites
-- Python 3.12+ installed and added to `PATH`
-- Git (optional, for cloning/version control)
 
-### 1. Clone or Open the Project Folder
+- Python 3.12+ installed and added to `PATH`.
+- Git installed.
+
+### 1. Clone the Repository
+
 ```powershell
-cd path\to\reposentry
+git clone https://github.com/Niranjanpatil009/RepoSentry.git
+cd RepoSentry
 ```
 
 ### 2. Virtual Environment Setup
+
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 ```
 
 ### 3. Dependency Installation
+
 ```powershell
 pip install -r requirements.txt
 ```
 
-### 4. Environment Configuration (Optional for Local Dev)
+### 4. Environment Configuration (Optional for Local Development)
+
 Copy `.env.example` to `.env` and customize values if desired:
+
 ```powershell
 Copy-Item .env.example .env
 ```
+
 When `DJANGO_DEBUG=True` and `DJANGO_SECRET_KEY` is unset, `settings.py` generates an ephemeral key for local development. When `DJANGO_DEBUG=False`, `DJANGO_SECRET_KEY` is strictly required.
 
 ### 5. Database Migration
+
 ```powershell
 python manage.py migrate
 ```
@@ -224,11 +265,13 @@ python manage.py migrate
 ## 11. How to Run the Application
 
 Start the Django development server:
+
 ```powershell
 python manage.py runserver
 ```
 
 Open your browser and visit:
+
 - Landing Page: `http://127.0.0.1:8000/`
 - Analysis History: `http://127.0.0.1:8000/history/`
 
@@ -239,26 +282,33 @@ Enter a public GitHub repository URL such as `https://github.com/django/django` 
 ## 12. Testing Instructions
 
 Run Django system checks, migration verification, and the full mocked test suite:
+
 ```powershell
 python manage.py check
 python manage.py makemigrations --check --dry-run
 python manage.py test -v 2
 ```
 
-All 40 automated tests use mocked HTTP responses (`unittest.mock`) and run cleanly offline without hitting live GitHub rate limits. See [docs/TESTING.md](docs/TESTING.md) for coverage details.
+The project includes mocked unit and integration tests using `unittest.mock`. These tests are designed to run without depending on live GitHub API responses or rate limits.
+
+See [docs/TESTING.md](docs/TESTING.md) for coverage details.
 
 ---
 
 ## 13. Screenshots
 
-To include screenshots in your GitHub portfolio after running the app locally, capture images of the following views and place them in a `docs/screenshots/` folder:
+Screenshots of the application will be added here to demonstrate its main features.
 
-- `landing-page.png` — RepoSentry hero search bar, feature overview, and recent analyses strip (`/`).
-- `health-report-dashboard.png` — Overall health score gauge, 6-category breakdown, and priority recommendations (`/report/<id>/`).
-- `repository-intelligence.png` — README audit, project structure checks, dependency table, and activity overview (`/report/<id>/`).
-- `analysis-history.png` — Searchable saved analysis history with re-analyze and delete confirmation modal (`/history/`).
+Recommended screenshots:
 
-*(No pre-captured screenshots are bundled yet; add real captures from your local demo run before publishing.)*
+| Screenshot | Description |
+|---|---|
+| `landing-page.png` | RepoSentry homepage, repository search, and recent analyses |
+| `health-report-dashboard.png` | Overall health score, six-category breakdown, and recommendations |
+| `repository-intelligence.png` | README audit, project structure, dependency table, and activity overview |
+| `analysis-history.png` | Saved analysis history and report management |
+
+Place the actual screenshots in `docs/screenshots/` and embed them here when ready.
 
 ---
 
@@ -275,16 +325,27 @@ See [docs/FUTURE_SCOPE.md](docs/FUTURE_SCOPE.md) for the full roadmap.
 
 ## 15. Limitations
 
-- **Public Repositories Only**: Private repositories cannot be inspected without an authorized token.
-- **GitHub API Rate Limits**: Unauthenticated requests are capped at 60 requests/hour per IP (each full inspection uses ~6–8 API requests).
-- **Large Repository Tree Truncation**: On massive monorepos, GitHub's `git/trees?recursive=1` endpoint may return `truncated: true`; RepoSentry falls back to root contents plus available truncated entries.
-- **Static Heuristic Scope**: RepoSentry evaluates observable structure, documentation, dependency manifests, and commit signals—it does not run static AST security scanners, execute test suites, or certify code quality.
+- **Public Repositories Only:** Private repositories cannot be inspected without an authorized token.
+- **GitHub API Rate Limits:** Unauthenticated requests are capped at 60 requests/hour per IP (each full inspection uses approximately 6–8 API requests).
+- **Large Repository Tree Truncation:** On massive monorepos, GitHub's `git/trees?recursive=1` endpoint may return `truncated: true`; RepoSentry falls back to root contents plus available truncated entries.
+- **Static Heuristic Scope:** RepoSentry evaluates observable structure, documentation, dependency manifests, and commit signals—it does not run static AST security scanners, execute test suites, or certify code quality.
+
+**Deployment note:** The live demonstration is hosted on Render's free service. It may take some time to respond after inactivity, and its temporary filesystem means SQLite history may not persist across restarts or redeployments.
 
 ---
 
 ## 16. Author Information
 
-- **Project**: RepoSentry – GitHub Repository Health Analyzer
-- **Author**: *[Your Name]*
-- **GitHub**: *[Your GitHub Profile URL]*
-- **Portfolio / Contact**: *[Your LinkedIn or Email]*
+**Niranjan Patil**
+
+B.Tech – Computer Science and Engineering
+
+- **GitHub:** [Niranjan Patil](https://github.com/Niranjanpatil009)
+- **Project Repository:** [RepoSentry](https://github.com/Niranjanpatil009/RepoSentry)
+- **Live Demo:** [Open RepoSentry](https://reposentry-m00u.onrender.com)
+
+---
+
+<p align="center">
+  **Built with Python, Django, and curiosity.**
+</p>
